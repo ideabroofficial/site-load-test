@@ -1,0 +1,52 @@
+name: Website Live Load & Stress Tester
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'अपनी वेबसाइट या API का पूरा URL डालें (जैसे: https://example.com)'
+        required: true
+        default: 'https://example.com'
+        type: string
+      test_mode:
+        description: 'टेस्ट का प्रकार (Mode) चुनें'
+        required: true
+        default: 'normal_load'
+        type: choice
+        options:
+          - normal_load
+          - spike_rate_limit
+          - connection_hold
+      virtual_users:
+        description: 'एक साथ कितने यूज़र्स/कनेक्शन भेजने हैं (जैसे: 5, 10, 25)'
+        required: true
+        default: '10'
+        type: string
+      duration_seconds:
+        description: 'टेस्ट कितनी देर (Seconds) तक चलाना है (जैसे: 15, 30)'
+        required: true
+        default: '20'
+        type: string
+
+jobs:
+  run-website-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install k6 Load Testing Engine
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install -y k6
+
+      - name: Run Live Test on Target URL
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+          TEST_MODE: ${{ inputs.test_mode }}
+          VUS: ${{ inputs.virtual_users }}
+          DURATION: ${{ inputs.duration_seconds }}
+        run: k6 run tests/load-test.js
