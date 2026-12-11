@@ -4,33 +4,46 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: 'अपनी वेबसाइट या API का पूरा URL डालें (जैसे: https://example.com)'
+        description: 'टारगेट URL डालें (जैसे: https://example.com/login.php या /search.php?q=test)'
         required: true
-        default: 'https://example.com'
+        default: 'https://example.com/login.php'
+        type: string
+      http_method:
+        description: 'रिक्वेस्ट का तरीका चुनें (पेज खोलने के लिए GET, फॉर्म/लॉगिन सबमिट के लिए POST)'
+        required: true
+        default: 'POST'
+        type: choice
+        options:
+          - GET
+          - POST
+      post_payload:
+        description: 'अगर POST चुना है तो डेटा डालें (जैसे: email=test@gmail.com&password=123456)'
+        required: false
+        default: 'email=test@example.com&password=password123'
         type: string
       test_mode:
         description: 'टेस्ट का प्रकार (Mode) चुनें'
         required: true
-        default: 'normal_load'
+        default: 'spike_rate_limit'
         type: choice
         options:
           - normal_load
           - spike_rate_limit
           - connection_hold
       virtual_users:
-        description: 'एक साथ कितने यूज़र्स/कनेक्शन भेजने हैं (जैसे: 10, 50, 100, 200)'
+        description: 'एक साथ कितने यूज़र्स/कनेक्शन भेजने हैं (जैसे: 50, 100, 150)'
         required: true
-        default: '10'
+        default: '100'
         type: string
       duration_seconds:
-        description: 'टेस्ट कितनी देर (Seconds) तक चलाना है (जैसे: 30, 600, 1800)'
+        description: 'टेस्ट कितनी देर (Seconds) तक चलाना है (जैसे: 60, 600, 900)'
         required: true
-        default: '30'
+        default: '600'
         type: string
       request_delay:
-        description: 'हर रिक्वेस्ट के बीच कितना अंतर (Seconds) रखना है (जैसे: 0.1, 1, 3)'
+        description: 'हर रिक्वेस्ट के बीच कितना अंतर (Seconds) रखना है (जैसे: 0, 0.1, 1)'
         required: true
-        default: '1'
+        default: '0.1'
         type: string
 
 jobs:
@@ -47,11 +60,12 @@ jobs:
           tar -xzf k6.tar.gz
           sudo mv k6-${K6_VERSION}-linux-amd64/k6 /usr/local/bin/
           rm -rf k6.tar.gz k6-${K6_VERSION}-linux-amd64
-          k6 version
 
       - name: Run Live Test on Target URL
         env:
           TARGET_URL: ${{ inputs.target_url }}
+          HTTP_METHOD: ${{ inputs.http_method }}
+          POST_PAYLOAD: ${{ inputs.post_payload }}
           TEST_MODE: ${{ inputs.test_mode }}
           VUS: ${{ inputs.virtual_users }}
           DURATION: ${{ inputs.duration_seconds }}
